@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>universidad-nosql · Administrador Firestore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --ink:#14213d; --muted:#5b6478; --line:#d9dcd5;
+  --accent:#14213d; --accent-ink:#ffffff; --amber:#e8a317; --ok:#17784f; --err:#b3261e;
+  --console-bg:#101725; --console-ink:#d7deec;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1420; --surface:#161e2e; --ink:#e7ebf4; --muted:#98a2b8; --line:#2a3550;
+    --accent:#e8a317; --accent-ink:#14213d; --ok:#4cc38a; --err:#ff8a80; --console-bg:#090d16; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{color:var(--muted);font-size:13px}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)} .dot.bad{background:var(--err)}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;font-weight:500}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--amber)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+section.tab{display:none} section.tab.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 4px} .card p.hint{margin:0 0 14px;color:var(--muted);font-size:13px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:4px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[readonly]{opacity:.7}
+.check{display:flex;align-items:center;gap:8px;font-weight:400;margin:0;padding-top:26px}
+.check input{width:auto}
+button.btn{font:inherit;font-weight:500;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+button.btn.danger{background:transparent;color:var(--err);border-color:var(--err)}
+button.btn.sm{padding:4px 9px;font-size:13px}
+button.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px;white-space:nowrap}
+.tw{overflow-x:auto}
+td.act{white-space:nowrap;text-align:right}
+td code,.code{font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.stat{font-size:30px;font-weight:600;line-height:1.1}
+.stat small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
+ul.checks{list-style:none;padding:0;margin:0}
+ul.checks li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+ul.checks li:last-child{border:0}
+.mark{width:20px;text-align:center;font-weight:600}
+.ok{color:var(--ok)} .no{color:var(--err)}
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--bg)}
+.courses label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0}
+.courses input{width:auto}
+.cond{display:grid;grid-template-columns:1.3fr 1fr 1.4fr .8fr auto;gap:8px;margin-bottom:8px;align-items:center}
+@media(max-width:760px){.cond{grid-template-columns:1fr 1fr}}
+pre.codebox{margin:12px 0 0;padding:12px;border-radius:6px;background:var(--console-bg);color:var(--console-ink);font-family:"IBM Plex Mono",monospace;font-size:12.5px;overflow-x:auto;white-space:pre-wrap}
+.msg{margin-top:10px;font-size:13.5px}
+.msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+.msg a{color:inherit}
+#console{background:var(--console-bg);color:var(--console-ink);border-radius:8px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;padding:12px 14px;height:230px;overflow:auto}
+#console div{padding:1px 0;white-space:pre-wrap;word-break:break-word}
+#console .t{opacity:.5} #console .e{color:#ff8a80} #console .o{color:#7ee0ae} #console .i{color:#d7deec}
+.chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.chead h2{margin:0;font-size:16px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--line);font-size:12px}
+.badge.on{border-color:var(--ok);color:var(--ok)} .badge.off{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>universidad-nosql</h1>
+    <div class="sub">Administrador de Cloud Firestore · Fundamentos de Base de Datos, semana 15</div>
+  </div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="status">Sin conexión</span>
+    <button class="btn sec sm" id="btnReconfig" hidden>Cambiar proyecto</button></div>
+</header>
+
+<main>
+<!-- ============ CONFIGURACIÓN ============ -->
+<section id="setup" class="card">
+  <h2>Conectar con tu proyecto de Firebase</h2>
+  <p class="hint">En la consola de Firebase abre Configuración del proyecto &gt; Tus apps &gt; app web, y copia el objeto <span class="code">firebaseConfig</span>. Pégalo aquí tal cual. Se guarda solo en este navegador.</p>
+  <textarea id="cfgText" rows="9" class="code" placeholder='const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "universidad-nosql-xxxx.firebaseapp.com",
+  projectId: "universidad-nosql-xxxx",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+};'></textarea>
+  <div class="row"><button class="btn" id="btnConnect">Conectar</button><span id="cfgMsg" class="msg"></span></div>
+</section>
+
+<div id="app" hidden>
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-tab="panel" aria-selected="true">Panel</button>
+  <button role="tab" data-tab="estudiantes" aria-selected="false">Estudiantes</button>
+  <button role="tab" data-tab="cursos" aria-selected="false">Cursos</button>
+  <button role="tab" data-tab="matriculas" aria-selected="false">Matrículas</button>
+  <button role="tab" data-tab="consultas" aria-selected="false">Consultas</button>
+</nav>
+
+<!-- ============ PANEL ============ -->
+<section class="tab active" id="tab-panel">
+  <div class="grid g3">
+    <div class="card"><div class="stat" id="stEst">0<small>estudiantes</small></div></div>
+    <div class="card"><div class="stat" id="stCur">0<small>cursos</small></div></div>
+    <div class="card"><div class="stat" id="stMat">0<small>matrículas</small></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Requisitos de la actividad evaluada</h2>
+      <p class="hint">Se actualiza en vivo con los datos de Firestore.</p>
+      <ul class="checks" id="reqs"></ul>
+      <div class="row"><button class="btn sec" id="btnIntegrity">Verificar integridad de matrículas</button></div>
+      <div class="msg" id="integrityMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Estudiantes por carrera</h2>
+      <p class="hint">Es el conteo que pide la actividad, calculado sobre los datos actuales.</p>
+      <div class="tw"><table><thead><tr><th>Carrera</th><th>Estudiantes</th></tr></thead><tbody id="porCarrera"></tbody></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Datos de ejemplo</h2>
+    <p class="hint">Carga 6 estudiantes de 3 carreras, 4 cursos y 6 matrículas ficticias con un lote (writeBatch), así que se guardan todos o ninguno. Si ya existen documentos con los mismos IDs, se sobrescriben.</p>
+    <button class="btn" id="btnSeed">Cargar datos de ejemplo</button>
+  </div>
+</section>
+
+<!-- ============ ESTUDIANTES ============ -->
+<section class="tab" id="tab-estudiantes">
+  <div class="card">
+    <h2 id="estTitle">Nuevo estudiante</h2>
+    <p class="hint">El ID del documento es el mismo código (EST001, EST002…).</p>
+    <div class="grid g3">
+      <div><label for="e-codigo">Código</label><input type="text" id="e-codigo"></div>
+      <div><label for="e-nombres">Nombres</label><input type="text" id="e-nombres"></div>
+      <div><label for="e-carrera">Carrera</label><input type="text" id="e-carrera" list="dl-carreras" placeholder="Sistemas"></div>
+      <div><label for="e-ciclo">Ciclo (número)</label><input type="number" id="e-ciclo" min="1" max="10" value="1"></div>
+      <label class="check"><input type="checkbox" id="e-activo" checked> Activo</label>
+    </div>
+    <datalist id="dl-carreras"></datalist>
+    <div class="row"><button class="btn" id="e-save">Guardar estudiante</button><button class="btn sec" id="e-cancel" hidden>Cancelar edición</button></div>
+    <div class="msg" id="e-msg"></div>
+  </div>
+  <div class="card"><div class="tw"><table><thead><tr><th>ID</th><th>Nombres</th><th>Carrera</th><th>Ciclo</th><th>Activo</th><th></th></tr></thead><tbody id="e-rows"></tbody></table></div></div>
+</section>
+
+<!-- ============ CURSOS ============ -->
+<section class="tab" id="tab-cursos">
+  <div class="card">
+    <h2 id="curTitle">Nuevo curso</h2>
+    <p class="hint">Un curso puede tener campos extra: marca "Tiene laboratorio" y ese documento tendrá un campo que los demás no tienen.</p>
+    <div class="grid g3">
+      <div><label for="c-codigo">Código</label><input type="text" id="c-codigo"></div>
+      <div><label for="c-nombre">Nombre</label><input type="text" id="c-nombre"></div>
+      <div><label for="c-creditos">Créditos (número)</label><input type="number" id="c-creditos" min="1" max="10" value="3"></div>
+      <div><label for="c-docente">Docente</label><input type="text" id="c-docente"></div>
+      <div><label for="c-modalidad">Modalidad</label><select id="c-modalidad"><option>Presencial</option><option>Semipresencial</option><option>Virtual</option></select></div>
+      <div><label for="c-estado">Estado</label><select id="c-estado"><option>Activo</option><option>Inactivo</option></select></div>
+      <label class="check"><input type="checkbox" id="c-lab"> Tiene laboratorio</label>
+    </div>
+    <div class="row"><button class="btn" id="c-save">Guardar curso</button><button class="btn sec" id="c-cancel" hidden>Cancelar edición</button></div>
+    <div class="msg" id="c-msg"></div>
+  </div>
+  <div class="card"><div class="tw"><table><thead><tr><th>ID</th><th>Nombre</th><th>Créditos</th><th>Docente</th><th>Modalidad</th><th>Estado</th><th>Laboratorio</th><th></th></tr></thead><tbody id="c-rows"></tbody></table></div></div>
+</section>
+
+<!-- ============ MATRÍCULAS ============ -->
+<section class="tab" id="tab-matriculas">
+  <div class="card">
+    <h2 id="matTitle">Nueva matrícula</h2>
+    <p class="hint">Firestore no tiene claves foráneas. Antes de guardar, esta pantalla comprueba en la base que el estudiante y cada curso existan. El estudiante se guarda como map y los cursos como array.</p>
+    <div class="grid g3">
+      <div><label for="m-codigo">Código</label><input type="text" id="m-codigo"></div>
+      <div><label for="m-est">Estudiante</label><select id="m-est"></select></div>
+      <div><label for="m-fecha">Fecha</label><input type="date" id="m-fecha"></div>
+      <div><label for="m-periodo">Periodo</label><input type="text" id="m-periodo" value="2026-II"></div>
+      <div><label for="m-estado">Estado</label><select id="m-estado"><option>Activo</option><option>Retirado</option></select></div>
+    </div>
+    <div style="margin-top:14px"><label>Cursos de la matrícula</label><div class="courses" id="m-cursos"></div></div>
+    <div class="row"><button class="btn" id="m-save">Registrar matrícula</button><button class="btn sec" id="m-cancel" hidden>Cancelar edición</button></div>
+    <div class="msg" id="m-msg"></div>
+  </div>
+  <div class="card"><div class="tw"><table><thead><tr><th>ID</th><th>Estudiante</th><th>Cursos</th><th>Fecha</th><th>Periodo</th><th>Estado</th><th></th></tr></thead><tbody id="m-rows"></tbody></table></div></div>
+</section>
+
+<!-- ============ CONSULTAS ============ -->
+<section class="tab" id="tab-consultas">
+  <div class="card">
+    <h2>Consultas</h2>
+    <p class="hint">Arma una consulta con where, operadores, orden y límite. Varias condiciones se combinan con AND o con OR.</p>
+    <div class="row" style="margin-top:0"><span style="font-size:13px;color:var(--muted)">Ejemplos:</span>
+      <button class="btn sec sm" data-preset="sistemas">carrera == Sistemas</button>
+      <button class="btn sec sm" data-preset="ciclo">ciclo &gt;= 4</button>
+      <button class="btn sec sm" data-preset="in">carrera in [...]</button>
+      <button class="btn sec sm" data-preset="noteq">carrera != Sistemas</button>
+      <button class="btn sec sm" data-preset="or">Sistemas OR ciclo &gt;= 5</button>
+      <button class="btn sec sm" data-preset="map">estudiante.codigo (map)</button>
+      <button class="btn sec sm" data-preset="array">codigos_curso (array)</button>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div><label for="q-col">Colección</label><select id="q-col"><option>estudiantes</option><option>cursos</option><option>matriculas</option></select></div>
+      <div><label for="q-mode">Combinar condiciones</label><select id="q-mode"><option value="and">AND (todas)</option><option value="or">OR (alguna)</option></select></div>
+      <div><label for="q-order">Ordenar por (opcional)</label><input type="text" id="q-order" list="dl-fields"></div>
+      <div><label for="q-dir">Dirección</label><select id="q-dir"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select></div>
+      <div><label for="q-limit">Límite (opcional)</label><input type="number" id="q-limit" min="1"></div>
+    </div>
+    <datalist id="dl-fields"></datalist>
+    <div style="margin-top:16px" id="conds"></div>
+    <div class="row" style="margin-top:4px">
+      <button class="btn sec sm" id="q-add">Agregar condición</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="q-run">Ejecutar consulta</button>
+      <button class="btn sec" id="q-count">Contar resultados (count)</button>
+      <input type="text" id="q-avgfield" placeholder="campo numérico, ej. ciclo" style="width:200px">
+      <button class="btn sec" id="q-avg">Promedio</button>
+    </div>
+    <pre class="codebox" id="q-code"></pre>
+    <div class="msg" id="q-msg"></div>
+  </div>
+  <div class="card"><div class="tw" id="q-result"><div class="empty">Ejecuta una consulta para ver los documentos.</div></div></div>
+</section>
+
+<!-- ============ CONSOLA ============ -->
+<div class="chead"><h2>Consola de resultados</h2><button class="btn sec sm" id="btnClearLog">Limpiar</button></div>
+<div id="console" aria-live="polite"></div>
+</div>
+</main>
+
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getFirestore, collection, doc, writeBatch, getDocs, getDoc, query, where, or, and,
+  updateDoc, deleteDoc, setDoc, deleteField, orderBy, limit, onSnapshot,
+  getCountFromServer, getAggregateFromServer, average
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const S = { app: null, db: null, unsubs: [], est: [], cur: [], mat: [], editing: { est: null, cur: null, mat: null }, loaded: { est: false, cur: false, mat: false } };
+
+/* ------------------------------ consola ------------------------------ */
+function log(text, type = "i") {
+  const el = $("#console");
+  const d = document.createElement("div");
+  const t = new Date().toLocaleTimeString("es-PE", { hour12: false });
+  d.innerHTML = `<span class="t">[${t}]</span> <span class="${type}">${esc(text)}</span>`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+  (type === "e" ? console.error : console.log)(text);
+}
+$("#btnClearLog").onclick = () => { $("#console").innerHTML = ""; };
+
+function setMsg(id, text, kind) {
+  const el = $(id); el.className = "msg " + (kind || "");
+  // enlaces (p. ej. el que crea un índice compuesto) se vuelven clicables
+  el.innerHTML = esc(text).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function errText(e) { return (e && (e.code ? e.code + ": " : "") + (e.message || e)) || "Error desconocido"; }
+
+/* ------------------------------ conexión ------------------------------ */
+function parseConfig(text) {
+  const cfg = {};
+  for (const m of text.matchAll(/["']?([A-Za-z]\w*)["']?\s*:\s*["']([^"']*)["']/g)) cfg[m[1]] = m[2];
+  return cfg;
+}
+function setStatus(txt, state) { $("#status").textContent = txt; $("#dot").className = "dot " + (state || ""); }
+
+async function connect(cfg) {
+  if (!cfg.apiKey || !cfg.projectId || !cfg.appId) throw new Error("Faltan datos: se necesitan al menos apiKey, projectId y appId.");
+  disconnect();
+  S.app = initializeApp(cfg);
+  S.db = getFirestore(S.app);
+  S.loaded = { est: false, cur: false, mat: false };
+  const watch = (name, key) => onSnapshot(collection(S.db, name),
+    snap => {
+      S[key] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id));
+      if (!S.loaded[key]) { S.loaded[key] = true; log(`Colección "${name}" leída: ${S[key].length} documento(s).`, "o"); }
+      if (S.loaded.est && S.loaded.cur && S.loaded.mat) setStatus(`Conectado a ${cfg.projectId}`, "on");
+      renderAll();
+    },
+    err => { setStatus("Error de conexión", "bad"); log(`No se pudo leer "${name}": ${errText(err)}`, "e"); });
+  S.unsubs = [watch("estudiantes", "est"), watch("cursos", "cur"), watch("matriculas", "mat")];
+  $("#setup").hidden = true; $("#app").hidden = false; $("#btnReconfig").hidden = false;
+  setStatus("Conectando…", "");
+  log(`Conectando al proyecto ${cfg.projectId}…`);
+}
+function disconnect() {
+  S.unsubs.forEach(u => u()); S.unsubs = [];
+  if (S.app) { deleteApp(S.app); S.app = null; S.db = null; }
+}
+$("#btnConnect").onclick = async () => {
+  try {
+    const cfg = parseConfig($("#cfgText").value);
+    await connect(cfg);
+    localStorage.setItem("uni-nosql-cfg", JSON.stringify(cfg));
+  } catch (e) { setMsg("#cfgMsg", errText(e), "err"); }
+};
+$("#btnReconfig").onclick = () => { disconnect(); $("#app").hidden = true; $("#setup").hidden = false; $("#btnReconfig").hidden = true; setStatus("Sin conexión", ""); };
+try {
+  const saved = localStorage.getItem("uni-nosql-cfg");
+  if (saved) { const c = JSON.parse(saved); $("#cfgText").value = JSON.stringify(c, null, 2); connect(c).catch(e => setMsg("#cfgMsg", errText(e), "err")); }
+} catch (_) {}
+
+/* ------------------------------ pestañas ------------------------------ */
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  $$("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  $$("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + b.dataset.tab));
+});
+function goTab(name) { $(`#tabs button[data-tab="${name}"]`).click(); }
+
+/* ------------------------------ utilidades ------------------------------ */
+const pad = n => String(n).padStart(3, "0");
+function nextCode(prefix, list) {
+  const max = list.reduce((m, d) => { const n = parseInt(d.id.replace(prefix, ""), 10); return isNaN(n) ? m : Math.max(m, n); }, 0);
+  return prefix + pad(max + 1);
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const activo = v => `<span class="badge ${v ? "on" : "off"}">${v ? "Sí" : "No"}</span>`;
+
+/* ------------------------------ render ------------------------------ */
+function renderAll() { renderPanel(); renderEst(); renderCur(); renderMat(); fillFields(); }
+
+function renderPanel() {
+  $("#stEst").firstChild.textContent = S.est.length;
+  $("#stCur").firstChild.textContent = S.cur.length;
+  $("#stMat").firstChild.textContent = S.mat.length;
+  const carreras = {};
+  S.est.forEach(e => { carreras[e.carrera] = (carreras[e.carrera] || 0) + 1; });
+  const nCar = Object.keys(carreras).length;
+  const req = [
+    ["Tres colecciones creadas (estudiantes, cursos, matriculas)", S.est.length && S.cur.length && S.mat.length ? true : false],
+    [`5 o más estudiantes (hay ${S.est.length})`, S.est.length >= 5],
+    [`Estudiantes de al menos 2 carreras (hay ${nCar})`, nCar >= 2],
+    [`3 o más cursos (hay ${S.cur.length})`, S.cur.length >= 3],
+    [`5 o más matrículas (hay ${S.mat.length})`, S.mat.length >= 5],
+  ];
+  $("#reqs").innerHTML = req.map(([t, ok]) => `<li><span class="mark ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"}</span><span>${esc(t)}</span></li>`).join("");
+  $("#porCarrera").innerHTML = nCar
+    ? Object.entries(carreras).sort().map(([c, n]) => `<tr><td>${esc(c)}</td><td>${n}</td></tr>`).join("")
+    : `<tr><td colspan="2" class="empty">Aún no hay estudiantes.</td></tr>`;
+}
+
+function renderEst() {
+  $("#e-rows").innerHTML = S.est.length ? S.est.map(e => `<tr>
+    <td><code>${esc(e.id)}</code></td><td>${esc(e.nombres)}</td><td>${esc(e.carrera)}</td><td>${esc(e.ciclo)}</td><td>${activo(e.activo)}</td>
+    <td class="act"><button class="btn sec sm" data-edit="${esc(e.id)}">Editar</button> <button class="btn danger sm" data-del="${esc(e.id)}">Eliminar</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">No hay estudiantes. Registra el primero arriba.</td></tr>`;
+  $("#dl-carreras").innerHTML = [...new Set(S.est.map(e => e.carrera))].map(c => `<option value="${esc(c)}">`).join("");
+  if (!S.editing.est && !$("#e-codigo").value) $("#e-codigo").value = nextCode("EST", S.est);
+}
+function renderCur() {
+  $("#c-rows").innerHTML = S.cur.length ? S.cur.map(c => `<tr>
+    <td><code>${esc(c.id)}</code></td><td>${esc(c.nombre)}</td><td>${esc(c.creditos)}</td><td>${esc(c.docente)}</td><td>${esc(c.modalidad)}</td><td>${esc(c.estado)}</td>
+    <td>${"laboratorio" in c ? activo(c.laboratorio) : "<span style='color:var(--muted)'>sin campo</span>"}</td>
+    <td class="act"><button class="btn sec sm" data-edit="${esc(c.id)}">Editar</button> <button class="btn danger sm" data-del="${esc(c.id)}">Eliminar</button></td></tr>`).join("")
+    : `<tr><td colspan="8" class="empty">No hay cursos. Registra el primero arriba.</td></tr>`;
+  if (!S.editing.cur && !$("#c-codigo").value) $("#c-codigo").value = nextCode("CUR", S.cur);
+}
+function renderMat() {
+  $("#m-rows").innerHTML = S.mat.length ? S.mat.map(m => `<tr>
+    <td><code>${esc(m.id)}</code></td>
+    <td>${esc(m.estudiante?.codigo)} · ${esc(m.estudiante?.nombre)}</td>
+    <td>${(m.cursos || []).map(c => `<div>${esc(c.codigo)} · ${esc(c.nombre)}</div>`).join("")}</td>
+    <td>${esc(m.fecha)}</td><td>${esc(m.periodo)}</td><td>${esc(m.estado)}</td>
+    <td class="act"><button class="btn sec sm" data-edit="${esc(m.id)}">Editar</button> <button class="btn danger sm" data-del="${esc(m.id)}">Eliminar</button></td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">No hay matrículas. Registra la primera arriba.</td></tr>`;
+  // selects del formulario (se conserva la selección actual)
+  const selE = $("#m-est"), prevE = selE.value;
+  selE.innerHTML = S.est.length ? S.est.map(e => `<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.nombres)}</option>`).join("") : `<option value="">(primero registra estudiantes)</option>`;
+  if (prevE) selE.value = prevE;
+  const checked = new Set($$("#m-cursos input:checked").map(i => i.value));
+  $("#m-cursos").innerHTML = S.cur.length ? S.cur.map(c => `<label><input type="checkbox" value="${esc(c.id)}" ${checked.has(c.id) ? "checked" : ""}> ${esc(c.id)} · ${esc(c.nombre)}</label>`).join("") : `<span style="color:var(--muted)">Primero registra cursos.</span>`;
+  if (!S.editing.mat && !$("#m-codigo").value) $("#m-codigo").value = nextCode("MAT", S.mat);
+  if (!$("#m-fecha").value) $("#m-fecha").value = today();
+}
+const FIELDS = {
+  estudiantes: ["codigo", "nombres", "carrera", "ciclo", "activo"],
+  cursos: ["codigo", "nombre", "creditos", "docente", "modalidad", "estado", "laboratorio"],
+  matriculas: ["codigo_matricula", "codigo_estudiante", "estudiante.codigo", "estudiante.nombre", "codigos_curso", "fecha", "periodo", "estado"]
+};
+function fillFields() { $("#dl-fields").innerHTML = FIELDS[$("#q-col").value].map(f => `<option value="${f}">`).join(""); }
+
+/* ------------------------------ ESTUDIANTES ------------------------------ */
+function resetEst() {
+  S.editing.est = null; $("#estTitle").textContent = "Nuevo estudiante";
+  $("#e-codigo").readOnly = false; $("#e-codigo").value = nextCode("EST", S.est);
+  $("#e-nombres").value = ""; $("#e-carrera").value = ""; $("#e-ciclo").value = 1; $("#e-activo").checked = true;
+  $("#e-save").textContent = "Guardar estudiante"; $("#e-cancel").hidden = true;
+}
+$("#e-cancel").onclick = () => { resetEst(); setMsg("#e-msg", ""); };
+$("#e-save").onclick = async () => {
+  const btn = $("#e-save"); btn.disabled = true;
+  try {
+    const codigo = $("#e-codigo").value.trim().toUpperCase();
+    const nombres = $("#e-nombres").value.trim(), carrera = $("#e-carrera").value.trim();
+    const ciclo = Number($("#e-ciclo").value);
+    if (!/^EST\d{3,}$/.test(codigo)) throw new Error("El código debe tener el formato EST001.");
+    if (!nombres || !carrera) throw new Error("Completa nombres y carrera.");
+    if (!Number.isInteger(ciclo) || ciclo < 1 || ciclo > 10) throw new Error("El ciclo debe ser un número entero entre 1 y 10.");
+    const ref = doc(S.db, "estudiantes", codigo);
+    if (S.editing.est) {
+      await updateDoc(ref, { nombres, carrera, ciclo, activo: $("#e-activo").checked });
+      log(`UPDATE estudiantes/${codigo}: ${JSON.stringify({ nombres, carrera, ciclo, activo: $("#e-activo").checked })}`, "o");
+      setMsg("#e-msg", `Estudiante ${codigo} actualizado.`, "ok");
+    } else {
+      if ((await getDoc(ref)).exists()) throw new Error(`Ya existe ${codigo}. Usa otro código o edítalo desde la tabla.`);
+      const data = { codigo, nombres, carrera, ciclo, activo: $("#e-activo").checked };
+      await setDoc(ref, data);
+      log(`CREATE estudiantes/${codigo}: ${JSON.stringify(data)}`, "o");
+      setMsg("#e-msg", `Estudiante ${codigo} registrado.`, "ok");
+    }
+    resetEst();
+  } catch (e) { setMsg("#e-msg", errText(e), "err"); log("Estudiante: " + errText(e), "e"); }
+  btn.disabled = false;
+};
+$("#e-rows").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-edit]"), dl = e.target.closest("[data-del]");
+  if (ed) {
+    const d = S.est.find(x => x.id === ed.dataset.edit); S.editing.est = d.id;
+    $("#estTitle").textContent = "Editar estudiante " + d.id;
+    $("#e-codigo").value = d.id; $("#e-codigo").readOnly = true; $("#e-nombres").value = d.nombres;
+    $("#e-carrera").value = d.carrera; $("#e-ciclo").value = d.ciclo; $("#e-activo").checked = !!d.activo;
+    $("#e-save").textContent = "Guardar cambios"; $("#e-cancel").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (dl) await deleteWithChecks("estudiantes", dl.dataset.del, "#e-msg");
+});
+
+/* ------------------------------ CURSOS ------------------------------ */
+function resetCur() {
+  S.editing.cur = null; $("#curTitle").textContent = "Nuevo curso";
+  $("#c-codigo").readOnly = false; $("#c-codigo").value = nextCode("CUR", S.cur);
+  $("#c-nombre").value = ""; $("#c-creditos").value = 3; $("#c-docente").value = "";
+  $("#c-modalidad").value = "Presencial"; $("#c-estado").value = "Activo"; $("#c-lab").checked = false;
+  $("#c-save").textContent = "Guardar curso"; $("#c-cancel").hidden = true;
+}
+$("#c-cancel").onclick = () => { resetCur(); setMsg("#c-msg", ""); };
+$("#c-save").onclick = async () => {
+  const btn = $("#c-save"); btn.disabled = true;
+  try {
+    const codigo = $("#c-codigo").value.trim().toUpperCase();
+    const nombre = $("#c-nombre").value.trim(), docente = $("#c-docente").value.trim();
+    const creditos = Number($("#c-creditos").value);
+    if (!/^CUR\d{3,}$/.test(codigo)) throw new Error("El código debe tener el formato CUR001.");
+    if (!nombre || !docente) throw new Error("Completa nombre y docente.");
+    if (!Number.isInteger(creditos) || creditos < 1) throw new Error("Los créditos deben ser un número entero positivo.");
+    const data = { codigo, nombre, creditos, docente, modalidad: $("#c-modalidad").value, estado: $("#c-estado").value };
+    const ref = doc(S.db, "cursos", codigo);
+    if (S.editing.cur) {
+      const upd = { ...data }; delete upd.codigo;
+      const prev = S.cur.find(c => c.id === codigo);
+      if ($("#c-lab").checked) upd.laboratorio = true; else if (prev && "laboratorio" in prev) upd.laboratorio = deleteField();
+      await updateDoc(ref, upd);
+      log(`UPDATE cursos/${codigo}: ${JSON.stringify(upd)}`, "o");
+      setMsg("#c-msg", `Curso ${codigo} actualizado.`, "ok");
+    } else {
+      if ((await getDoc(ref)).exists()) throw new Error(`Ya existe ${codigo}. Usa otro código o edítalo desde la tabla.`);
+      if ($("#c-lab").checked) data.laboratorio = true;
+      await setDoc(ref, data);
+      log(`CREATE cursos/${codigo}: ${JSON.stringify(data)}`, "o");
+      setMsg("#c-msg", `Curso ${codigo} registrado.`, "ok");
+    }
+    resetCur();
+  } catch (e) { setMsg("#c-msg", errText(e), "err"); log("Curso: " + errText(e), "e"); }
+  btn.disabled = false;
+};
+$("#c-rows").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-edit]"), dl = e.target.closest("[data-del]");
+  if (ed) {
+    const d = S.cur.find(x => x.id === ed.dataset.edit); S.editing.cur = d.id;
+    $("#curTitle").textContent = "Editar curso " + d.id;
+    $("#c-codigo").value = d.id; $("#c-codigo").readOnly = true; $("#c-nombre").value = d.nombre;
+    $("#c-creditos").value = d.creditos; $("#c-docente").value = d.docente;
+    $("#c-modalidad").value = d.modalidad; $("#c-estado").value = d.estado; $("#c-lab").checked = !!d.laboratorio;
+    $("#c-save").textContent = "Guardar cambios"; $("#c-cancel").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (dl) await deleteWithChecks("cursos", dl.dataset.del, "#c-msg");
+});
+
+/* ------------------------------ MATRÍCULAS ------------------------------ */
+function buildMatricula(id, est, cursos, fecha, periodo, estado) {
+  return {
+    codigo_matricula: id,
+    codigo_estudiante: est.id,
+    estudiante: { codigo: est.id, nombre: est.nombres },
+    cursos: cursos.map(c => ({ codigo: c.id, nombre: c.nombre })),
+    codigos_curso: cursos.map(c => c.id),
+    fecha, periodo, estado
+  };
+}
+function resetMat() {
+  S.editing.mat = null; $("#matTitle").textContent = "Nueva matrícula";
+  $("#m-codigo").readOnly = false; $("#m-codigo").value = nextCode("MAT", S.mat);
+  $("#m-est").disabled = false; $$("#m-cursos input").forEach(i => { i.checked = false; i.disabled = false; });
+  $("#m-fecha").value = today(); $("#m-periodo").value = "2026-II"; $("#m-estado").value = "Activo";
+  $("#m-save").textContent = "Registrar matrícula"; $("#m-cancel").hidden = true;
+}
+$("#m-cancel").onclick = () => { resetMat(); setMsg("#m-msg", ""); };
+$("#m-save").onclick = async () => {
+  const btn = $("#m-save"); btn.disabled = true;
+  try {
+    const codigo = $("#m-codigo").value.trim().toUpperCase();
+    const fecha = $("#m-fecha").value, periodo = $("#m-periodo").value.trim(), estado = $("#m-estado").value;
+    if (!/^MAT\d{3,}$/.test(codigo)) throw new Error("El código debe tener el formato MAT001.");
+    if (!fecha || !periodo) throw new Error("Completa fecha y periodo.");
+    const ref = doc(S.db, "matriculas", codigo);
+    if (S.editing.mat) {
+      await updateDoc(ref, { fecha, periodo, estado });
+      log(`UPDATE matriculas/${codigo}: ${JSON.stringify({ fecha, periodo, estado })}`, "o");
+      setMsg("#m-msg", `Matrícula ${codigo} actualizada.`, "ok");
+      resetMat(); btn.disabled = false; return;
+    }
+    const codEst = $("#m-est").value, codCur = $$("#m-cursos input:checked").map(i => i.value);
+    if (!codEst) throw new Error("Elige un estudiante.");
+    if (!codCur.length) throw new Error("Elige al menos un curso.");
+    if ((await getDoc(ref)).exists()) throw new Error(`Ya existe ${codigo}. Usa otro código.`);
+    // "Clave foránea" manual: se comprueba en la base que existan.
+    log(`Verificando que el estudiante ${codEst} exista…`);
+    const sDoc = await getDoc(doc(S.db, "estudiantes", codEst));
+    if (!sDoc.exists()) throw new Error(`El estudiante ${codEst} no existe. No se registró la matrícula.`);
+    const cursos = [];
+    for (const c of codCur) {
+      log(`Verificando que el curso ${c} exista…`);
+      const cDoc = await getDoc(doc(S.db, "cursos", c));
+      if (!cDoc.exists()) throw new Error(`El curso ${c} no existe. No se registró la matrícula.`);
+      cursos.push({ id: cDoc.id, ...cDoc.data() });
+    }
+    const data = buildMatricula(codigo, { id: sDoc.id, ...sDoc.data() }, cursos, fecha, periodo, estado);
+    await setDoc(ref, data);
+    log(`CREATE matriculas/${codigo}: ${JSON.stringify(data)}`, "o");
+    setMsg("#m-msg", `Matrícula ${codigo} registrada (estudiante y cursos verificados).`, "ok");
+    resetMat();
+  } catch (e) { setMsg("#m-msg", errText(e), "err"); log("Matrícula: " + errText(e), "e"); }
+  btn.disabled = false;
+};
+$("#m-rows").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-edit]"), dl = e.target.closest("[data-del]");
+  if (ed) {
+    const d = S.mat.find(x => x.id === ed.dataset.edit); S.editing.mat = d.id;
+    $("#matTitle").textContent = `Editar matrícula ${d.id} (fecha, periodo y estado)`;
+    $("#m-codigo").value = d.id; $("#m-codigo").readOnly = true;
+    $("#m-est").value = d.codigo_estudiante || d.estudiante?.codigo; $("#m-est").disabled = true;
+    $$("#m-cursos input").forEach(i => { i.checked = (d.codigos_curso || []).includes(i.value); i.disabled = true; });
+    $("#m-fecha").value = d.fecha; $("#m-periodo").value = d.periodo; $("#m-estado").value = d.estado;
+    $("#m-save").textContent = "Guardar cambios"; $("#m-cancel").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (dl) await deleteWithChecks("matriculas", dl.dataset.del, "#m-msg");
+});
+
+/* ------------------------------ ELIMINAR (verificar → eliminar → confirmar) ------------------------------ */
+async function deleteWithChecks(colName, id, msgSel) {
+  try {
+    const ref = doc(S.db, colName, id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error(`${colName}/${id} no existe.`);
+    log(`1. Verificar ${colName}/${id}: ${JSON.stringify(snap.data())}`);
+    let warn = "";
+    if (colName === "estudiantes") {
+      const n = S.mat.filter(m => m.codigo_estudiante === id || m.estudiante?.codigo === id).length;
+      if (n) warn = `\n\nAtención: ${id} aparece en ${n} matrícula(s). Quedarían apuntando a un estudiante que ya no existe.`;
+    }
+    if (colName === "cursos") {
+      const n = S.mat.filter(m => (m.codigos_curso || []).includes(id)).length;
+      if (n) warn = `\n\nAtención: ${id} aparece en ${n} matrícula(s). Quedarían apuntando a un curso que ya no existe.`;
+    }
+    if (!confirm(`¿Eliminar ${colName}/${id}? No hay papelera.${warn}`)) { log("Eliminación cancelada."); return; }
+    await deleteDoc(ref);
+    log(`2. DELETE ${colName}/${id} ejecutado.`, "o");
+    const exists = (await getDoc(ref)).exists();
+    log(`3. Confirmar: exists() = ${exists}`, exists ? "e" : "o");
+    setMsg(msgSel, exists ? `No se pudo eliminar ${id}.` : `${id} eliminado y verificado (exists() = false).`, exists ? "err" : "ok");
+  } catch (e) { setMsg(msgSel, errText(e), "err"); log("Eliminar: " + errText(e), "e"); }
+}
+
+/* ------------------------------ INTEGRIDAD ------------------------------ */
+$("#btnIntegrity").onclick = () => {
+  const ests = new Set(S.est.map(e => e.id)), curs = new Set(S.cur.map(c => c.id));
+  const problems = [];
+  S.mat.forEach(m => {
+    const ce = m.codigo_estudiante || m.estudiante?.codigo;
+    if (!ests.has(ce)) problems.push(`${m.id}: el estudiante ${ce} no existe`);
+    (m.codigos_curso || []).forEach(c => { if (!curs.has(c)) problems.push(`${m.id}: el curso ${c} no existe`); });
+  });
+  if (problems.length) { setMsg("#integrityMsg", problems.join("\n"), "err"); $("#integrityMsg").style.whiteSpace = "pre-wrap"; log("Integridad: " + problems.join(" | "), "e"); }
+  else { setMsg("#integrityMsg", `Las ${S.mat.length} matrículas apuntan a estudiantes y cursos que existen.`, "ok"); log(`Integridad correcta: ${S.mat.length} matrícula(s) revisadas.`, "o"); }
+};
+
+/* ------------------------------ DATOS DE EJEMPLO ------------------------------ */
+$("#btnSeed").onclick = async () => {
+  if (!confirm("Se cargarán 6 estudiantes, 4 cursos y 6 matrículas. Los documentos con los mismos IDs se sobrescribirán. ¿Continuar?")) return;
+  const btn = $("#btnSeed"); btn.disabled = true;
+  try {
+    const est = [
+      ["EST001", "Valeria Quispe", "Sistemas", 3, true], ["EST002", "Diego Ramos", "Sistemas", 4, true],
+      ["EST003", "Camila Torres", "Administracion", 2, true], ["EST004", "Jorge Huaman", "Contabilidad", 5, true],
+      ["EST005", "Lucia Paredes", "Administracion", 4, true], ["EST006", "Mateo Rojas", "Sistemas", 5, false]
+    ].map(([id, nombres, carrera, ciclo, activo]) => ({ id, codigo: id, nombres, carrera, ciclo, activo }));
+    const cur = [
+      { id: "CUR001", codigo: "CUR001", nombre: "Algoritmos", creditos: 4, docente: "Docente ficticio A", modalidad: "Presencial", estado: "Activo", laboratorio: true },
+      { id: "CUR002", codigo: "CUR002", nombre: "Contabilidad General", creditos: 3, docente: "Docente ficticio B", modalidad: "Virtual", estado: "Activo" },
+      { id: "CUR003", codigo: "CUR003", nombre: "Marketing Digital", creditos: 3, docente: "Docente ficticio C", modalidad: "Semipresencial", estado: "Activo" },
+      { id: "CUR004", codigo: "CUR004", nombre: "Estadistica", creditos: 4, docente: "Docente ficticio D", modalidad: "Presencial", estado: "Inactivo" }
+    ];
+    const E = Object.fromEntries(est.map(e => [e.id, e])), C = Object.fromEntries(cur.map(c => [c.id, c]));
+    const mats = [
+      ["MAT001", "EST001", ["CUR001", "CUR004"]], ["MAT002", "EST002", ["CUR001"]], ["MAT003", "EST003", ["CUR002", "CUR003"]],
+      ["MAT004", "EST004", ["CUR002"]], ["MAT005", "EST005", ["CUR003", "CUR004"]], ["MAT006", "EST002", ["CUR004"]]
+    ].map(([id, e, cs]) => buildMatricula(id, E[e], cs.map(c => C[c]), "2026-08-18", "2026-II", "Activo"));
+    const batch = writeBatch(S.db);
+    est.forEach(({ id, ...d }) => batch.set(doc(S.db, "estudiantes", id), d));
+    cur.forEach(({ id, ...d }) => batch.set(doc(S.db, "cursos", id), d));
+    mats.forEach(m => batch.set(doc(S.db, "matriculas", m.codigo_matricula), m));
+    await batch.commit();
+    log("Lote confirmado: 6 estudiantes, 4 cursos y 6 matrículas guardados.", "o");
+  } catch (e) { log("Datos de ejemplo: " + errText(e), "e"); alert(errText(e)); }
+  btn.disabled = false;
+};
+
+/* ------------------------------ CONSULTAS ------------------------------ */
+const OPS = ["==", "!=", "<", "<=", ">", ">=", "in", "not-in", "array-contains", "array-contains-any"];
+const LIST_OPS = ["in", "not-in", "array-contains-any"];
+function addCond(c = {}) {
+  const row = document.createElement("div"); row.className = "cond";
+  row.innerHTML = `
+    <input type="text" class="c-field" list="dl-fields" placeholder="campo" aria-label="Campo" value="${esc(c.field || "")}">
+    <select class="c-op" aria-label="Operador">${OPS.map(o => `<option ${o === (c.op || "==") ? "selected" : ""}>${o}</option>`).join("")}</select>
+    <input type="text" class="c-val" placeholder="valor (listas separadas por coma)" aria-label="Valor" value="${esc(c.raw || "")}">
+    <select class="c-type" aria-label="Tipo del valor">
+      <option value="auto">auto</option><option value="string" ${c.type === "string" ? "selected" : ""}>texto</option>
+      <option value="number" ${c.type === "number" ? "selected" : ""}>número</option><option value="boolean" ${c.type === "boolean" ? "selected" : ""}>booleano</option></select>
+    <button class="btn danger sm" type="button" aria-label="Quitar condición">Quitar</button>`;
+  row.querySelector("button").onclick = () => { row.remove(); updateCode(); };
+  row.addEventListener("input", updateCode);
+  $("#conds").appendChild(row); updateCode();
+}
+$("#q-add").onclick = () => addCond();
+["q-col", "q-mode", "q-order", "q-dir", "q-limit"].forEach(id => $("#" + id).addEventListener("input", () => { if (id === "q-col") fillFields(); updateCode(); }));
+
+function parseVal(raw, type) {
+  raw = raw.trim();
+  const one = s => {
+    s = s.trim();
+    if (type === "string") return s;
+    if (type === "number") { if (s === "" || isNaN(Number(s))) throw new Error(`"${s}" no es un número.`); return Number(s); }
+    if (type === "boolean") { if (!/^(true|false)$/i.test(s)) throw new Error(`"${s}" no es true ni false.`); return s.toLowerCase() === "true"; }
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    if (/^(true|false)$/.test(s)) return s === "true";
+    return s;
+  };
+  return { one, raw };
+}
+function readQuery() {
+  const colName = $("#q-col").value;
+  const conds = $$(".cond").map(r => {
+    const field = r.querySelector(".c-field").value.trim(), op = r.querySelector(".c-op").value;
+    const type = r.querySelector(".c-type").value, raw = r.querySelector(".c-val").value;
+    if (!field) return null;
+    const p = parseVal(raw, type);
+    const value = LIST_OPS.includes(op) ? raw.split(",").map(p.one).filter(v => v !== "") : p.one(raw);
+    return { field, op, value };
+  }).filter(Boolean);
+  return { colName, conds, mode: $("#q-mode").value, order: $("#q-order").value.trim(), dir: $("#q-dir").value, lim: Number($("#q-limit").value) || 0 };
+}
+function buildQuery(withDb = true) {
+  const { colName, conds, mode, order, dir, lim } = readQuery();
+  const parts = [];
+  const wh = conds.map(c => ({ code: `where(${JSON.stringify(c.field)}, ${JSON.stringify(c.op)}, ${JSON.stringify(c.value)})`, obj: withDb ? where(c.field, c.op, c.value) : null }));
+  const extraCode = [], extra = [];
+  if (order) { extraCode.push(dir === "desc" ? `orderBy(${JSON.stringify(order)}, "desc")` : `orderBy(${JSON.stringify(order)})`); if (withDb) extra.push(orderBy(order, dir)); }
+  if (lim) { extraCode.push(`limit(${lim})`); if (withDb) extra.push(limit(lim)); }
+  let filterCode = "", filterObj = [];
+  if (wh.length === 1 || (wh.length > 1 && mode === "and")) { filterCode = wh.map(w => w.code); filterObj = wh.map(w => w.obj); }
+  else if (wh.length > 1) { filterCode = [`or(${wh.map(w => w.code).join(", ")})`]; filterObj = withDb ? [or(...wh.map(w => w.obj))] : []; }
+  const codeParts = [`collection(db, "${colName}")`, ...(Array.isArray(filterCode) ? filterCode : [filterCode]).filter(Boolean), ...extraCode];
+  const code = `const q = query(\n  ${codeParts.join(",\n  ")}\n);\nconst snap = await getDocs(q);`;
+  const q = withDb ? query(collection(S.db, colName), ...filterObj, ...extra) : null;
+  return { q, code, colName, conds };
+}
+function updateCode() {
+  try { $("#q-code").textContent = buildQuery(false).code; setMsg("#q-msg", ""); }
+  catch (e) { $("#q-code").textContent = ""; setMsg("#q-msg", errText(e), "err"); }
+}
+function showResults(snap, colName) {
+  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  if (!rows.length) { $("#q-result").innerHTML = `<div class="empty">La consulta no devolvió documentos.</div>`; return rows; }
+  const keys = [...new Set(rows.flatMap(r => Object.keys(r)).filter(k => k !== "id"))];
+  const cell = v => v === undefined ? "" : (typeof v === "object" ? `<span class="code">${esc(JSON.stringify(v))}</span>` : esc(v));
+  $("#q-result").innerHTML = `<table><thead><tr><th>ID</th>${keys.map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r => `<tr><td><code>${esc(r.id)}</code></td>${keys.map(k => `<td>${cell(r[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  return rows;
+}
+$("#q-run").onclick = async () => {
+  try {
+    const { q, code, colName } = buildQuery();
+    $("#q-code").textContent = code;
+    const snap = await getDocs(q);
+    const rows = showResults(snap, colName);
+    setMsg("#q-msg", `${snap.size} documento(s) en ${colName}.`, "ok");
+    log(`QUERY ${colName} → ${snap.size} documento(s): ${rows.map(r => r.id).join(", ") || "ninguno"}`, "o");
+    console.log(rows);
+  } catch (e) { setMsg("#q-msg", errText(e), "err"); log("Consulta: " + errText(e), "e"); }
+};
+$("#q-count").onclick = async () => {
+  try {
+    const { q, colName, conds } = buildQuery();
+    const c = await getCountFromServer(q);
+    const n = c.data().count;
+    const desc = conds.length ? ` que cumplen ${conds.map(x => `${x.field} ${x.op} ${JSON.stringify(x.value)}`).join($("#q-mode").value === "or" ? " OR " : " AND ")}` : "";
+    const txt = `count = ${n}: hay ${n} documento(s) en "${colName}"${desc}. Equivale a SELECT COUNT(*) FROM ${colName}${conds.length ? " WHERE …" : ""}.`;
+    setMsg("#q-msg", txt, "ok"); log("AGREGACIÓN " + txt, "o");
+  } catch (e) { setMsg("#q-msg", errText(e), "err"); log("Conteo: " + errText(e), "e"); }
+};
+$("#q-avg").onclick = async () => {
+  try {
+    const field = $("#q-avgfield").value.trim();
+    if (!field) throw new Error("Escribe el campo numérico del que quieres el promedio.");
+    const { q, colName } = buildQuery();
+    const r = await getAggregateFromServer(q, { prom: average(field) });
+    const v = r.data().prom;
+    const txt = v === null ? `No hay valores numéricos en "${field}" para promediar.` : `Promedio de ${field} en "${colName}" = ${v}.`;
+    setMsg("#q-msg", txt, "ok"); log("AGREGACIÓN " + txt, "o");
+  } catch (e) { setMsg("#q-msg", errText(e), "err"); log("Promedio: " + errText(e), "e"); }
+};
+const PRESETS = {
+  sistemas: { col: "estudiantes", conds: [{ field: "carrera", op: "==", raw: "Sistemas" }] },
+  ciclo: { col: "estudiantes", conds: [{ field: "ciclo", op: ">=", raw: "4" }] },
+  in: { col: "estudiantes", conds: [{ field: "carrera", op: "in", raw: "Sistemas, Administracion" }] },
+  noteq: { col: "estudiantes", conds: [{ field: "carrera", op: "!=", raw: "Sistemas" }] },
+  or: { col: "estudiantes", mode: "or", conds: [{ field: "carrera", op: "==", raw: "Sistemas" }, { field: "ciclo", op: ">=", raw: "5" }] },
+  map: { col: "matriculas", conds: [{ field: "estudiante.codigo", op: "==", raw: "EST001" }] },
+  array: { col: "matriculas", conds: [{ field: "codigos_curso", op: "array-contains", raw: "CUR001" }] }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-preset]"); if (!b) return;
+  const p = PRESETS[b.dataset.preset];
+  $("#q-col").value = p.col; $("#q-mode").value = p.mode || "and"; $("#q-order").value = ""; $("#q-limit").value = "";
+  fillFields(); $("#conds").innerHTML = ""; p.conds.forEach(addCond); $("#q-run").click();
+});
+addCond();
+resetMat();
+</script>
+</body>
+</html>
